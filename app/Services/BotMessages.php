@@ -130,7 +130,8 @@ class BotMessages
             // Importante: cada label debe contener la hora en formato "XX hs" o "XX:XX hs"
             // para que extractHoraDeLabel() la extraiga correctamente.
             'MSG_RES_02' => "¿A qué hora querés llegar?",
-            'MSG_RES_HORA_PASADA' => "Ese horario ya pasó para hoy. Por favor elegí uno de los disponibles:",
+            'MSG_RES_HORA_PASADA'        => "Ese horario ya pasó para hoy. Por favor elegí uno de los disponibles:",
+            'MSG_RES_FECHA_CORTE_NOCHE'  => "Las reservas para hoy ya cerraron (después de las 20hs no tomamos más reservas para el mismo día). Por favor elegí otra fecha:",
             'MSG_RES_03' => "¿Para cuántas personas es la reserva?\n\n*A.* 1 a 2 personas\n*B.* 3 a 4 personas\n*C.* 5 a 6 personas\n*D.* 7 a 8 personas\n*E.* 9 a 14 personas\n*F.* 15 o más personas\n\n*0.* Hablar con un asesor",
             'MSG_RES_15PLUS' => "ℹ️ Para grupos de *15 o más personas*, la reserva requiere coordinación previa con nuestro equipo.\n\n⚠️ Los sábados y domingos al mediodía, grupos de 15 o más personas tienen *menú fijo completo obligatorio*.\n\nUn asesor se va a comunicar con vos para coordinar todos los detalles.",
             // MSG_RES_04 es solo la pregunta — la lista de sectores (letra + nombre) se arma
@@ -203,13 +204,16 @@ class BotMessages
 
     private static function buildFechaRestaurante(): string
     {
-        $lines = [];
+        // §8c — Después de las 20hs no se aceptan reservas para hoy: el primero en la lista es mañana.
+        $offset = Carbon::now()->hour >= 20 ? 1 : 0;
+        $lines  = [];
         for ($i = 0; $i < 7; $i++) {
-            $date = Carbon::now()->addDays($i);
-            $label = match($i) {
-                0 => 'Hoy',
-                1 => 'Mañana',
-                default => 'En ' . $i . ' días',
+            $diasDesde = $i + $offset;
+            $date      = Carbon::now()->addDays($diasDesde);
+            $label     = match ($diasDesde) {
+                0       => 'Hoy',
+                1       => 'Mañana',
+                default => 'En ' . $diasDesde . ' días',
             };
             $lines[] = '*' . ($i + 1) . '.* ' . $date->format('d/m/y') . ' (' . $label . ')';
         }
@@ -277,9 +281,11 @@ class BotMessages
 
     public static function resolveFechaRestaurante(string $opcion): ?string
     {
-        $idx = (int) $opcion - 1;
+        // §8c — Mismo offset que buildFechaRestaurante(): opción 1 = mañana si ya son las 20hs.
+        $offset = Carbon::now()->hour >= 20 ? 1 : 0;
+        $idx    = (int) $opcion - 1;
         if ($idx < 0) return null;
-        return Carbon::now()->addDays($idx)->format('d/m/y');
+        return Carbon::now()->addDays($idx + $offset)->format('d/m/y');
     }
 
     public static function horaRestaurante(string $opcion): ?string

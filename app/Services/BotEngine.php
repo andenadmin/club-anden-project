@@ -499,6 +499,17 @@ class BotEngine
                     $fecha = $parsed->format('d/m/y');
                 }
                 $carbonFecha = Carbon::createFromFormat('d/m/y', $fecha);
+
+                // §8c — Corte nocturno: después de las 20hs no se aceptan reservas para hoy.
+                // Cubre tanto selección del menú (ya filtrada por buildFechaRestaurante)
+                // como fechas ingresadas a mano ("hoy", "16/12", etc.).
+                if ($carbonFecha->isSameDay(Carbon::today()) && Carbon::now()->hour >= 20) {
+                    return $this->filterMsgs([
+                        BotMessages::render('MSG_RES_FECHA_CORTE_NOCHE'),
+                        BotMessages::render('MSG_RES_01'),
+                    ]);
+                }
+
                 $esFutura = $carbonFecha->diffInDays(Carbon::today(), false) < -7;
                 $this->saveDato($session, 'fecha', $fecha);
                 $this->saveDato($session, 'fecha_es_futura', $esFutura);
